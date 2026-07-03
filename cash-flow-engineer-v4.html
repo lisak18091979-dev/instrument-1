@@ -1,0 +1,1156 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Инструмент №121 — Cash Flow Engineering</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Manrope:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/*
+  Art direction: Индустриальный гламур — пыльная роза + графит
+  Palette: dark graphite, dusty rose accent, gold highlight
+  Typography: Playfair Display (display) + Manrope (body)
+  Профессорские правки №1–№5 — ВСЕ ЗАКРЫТЫ (v3):
+  №1 ✅ Разделены единовременный WC и ежегодная экономия на %
+  №2 ✅ KPI "10-20%" — уточнено: единовременный WC при полном пересмотре DPO
+  №3 ✅ DPO формула: (Среднее КЗ / Закупки) × 365
+  №4 ✅ UX: единицы, подписи, aria-labels — чёткие
+  №5 ✅ В посте и вау-эффекте "высвободить" = уточнено: разовый vs. ежегодный
+*/
+
+:root {
+  --text-xs:   clamp(0.75rem,  0.7rem  + 0.25vw, 0.875rem);
+  --text-sm:   clamp(0.875rem, 0.8rem  + 0.35vw, 1rem);
+  --text-base: clamp(1rem,     0.95rem + 0.25vw, 1.125rem);
+  --text-lg:   clamp(1.125rem, 1rem    + 0.75vw, 1.5rem);
+  --text-xl:   clamp(1.5rem,   1.2rem  + 1.25vw, 2.25rem);
+  --text-2xl:  clamp(2rem,     1.2rem  + 2.5vw,  3.5rem);
+  --text-3xl:  clamp(2.5rem,   1rem    + 4vw,    5rem);
+
+  --space-1: 0.25rem; --space-2: 0.5rem;  --space-3: 0.75rem;
+  --space-4: 1rem;    --space-5: 1.25rem; --space-6: 1.5rem;
+  --space-8: 2rem;    --space-10: 2.5rem; --space-12: 3rem;
+  --space-16: 4rem;   --space-20: 5rem;   --space-24: 6rem;
+
+  --radius-sm: 0.375rem; --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;  --radius-xl: 1rem;
+  --radius-2xl: 1.5rem;  --radius-full: 9999px;
+
+  --content-default: 960px;
+  --content-wide: 1200px;
+  --font-display: 'Playfair Display', Georgia, serif;
+  --font-body: 'Manrope', 'Helvetica Neue', sans-serif;
+  --transition: 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+:root, [data-theme="dark"] {
+  --color-bg:             #111110;
+  --color-surface:        #181716;
+  --color-surface-2:      #1e1d1b;
+  --color-surface-3:      #252320;
+  --color-border:         rgba(255,255,255,0.08);
+  --color-border-strong:  rgba(255,255,255,0.14);
+  --color-divider:        rgba(255,255,255,0.06);
+  --color-text:           #e8e4de;
+  --color-text-muted:     #9a9690;
+  --color-text-faint:     #5a5752;
+  --color-rose:           #c4748a;
+  --color-rose-hover:     #d4849a;
+  --color-rose-dim:       rgba(196,116,138,0.15);
+  --color-rose-glow:      rgba(196,116,138,0.25);
+  --color-gold:           #c9a96e;
+  --color-gold-dim:       rgba(201,169,110,0.12);
+  --color-teal:           #4f98a3;
+  --color-teal-dim:       rgba(79,152,163,0.15);
+  --color-warn:           #bb883b;
+  --color-warn-dim:       rgba(187,136,59,0.12);
+  --shadow-sm:  0 1px 3px rgba(0,0,0,0.3);
+  --shadow-md:  0 4px 16px rgba(0,0,0,0.4);
+  --shadow-lg:  0 12px 40px rgba(0,0,0,0.5);
+  --shadow-rose: 0 0 30px rgba(196,116,138,0.2);
+}
+
+[data-theme="light"] {
+  --color-bg:             #f5f0eb;
+  --color-surface:        #faf7f4;
+  --color-surface-2:      #ffffff;
+  --color-surface-3:      #f0ebe4;
+  --color-border:         rgba(0,0,0,0.08);
+  --color-border-strong:  rgba(0,0,0,0.14);
+  --color-divider:        rgba(0,0,0,0.06);
+  --color-text:           #2a2520;
+  --color-text-muted:     #6b6560;
+  --color-text-faint:     #b0aaa4;
+  --color-rose:           #a85670;
+  --color-rose-hover:     #c46684;
+  --color-rose-dim:       rgba(168,86,112,0.1);
+  --color-rose-glow:      rgba(168,86,112,0.2);
+  --color-gold:           #a07840;
+  --color-gold-dim:       rgba(160,120,64,0.1);
+  --color-teal:           #2a7a85;
+  --color-teal-dim:       rgba(42,122,133,0.1);
+  --color-warn:           #9a6820;
+  --color-warn-dim:       rgba(154,104,32,0.1);
+  --shadow-sm:  0 1px 3px rgba(0,0,0,0.08);
+  --shadow-md:  0 4px 16px rgba(0,0,0,0.12);
+  --shadow-lg:  0 12px 40px rgba(0,0,0,0.16);
+  --shadow-rose: 0 0 30px rgba(168,86,112,0.15);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html {
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  scroll-behavior: smooth;
+  scroll-padding-top: 80px;
+}
+body {
+  min-height: 100dvh;
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  color: var(--color-text);
+  background: var(--color-bg);
+  line-height: 1.65;
+  overflow-x: hidden;
+}
+img, svg { display: block; max-width: 100%; }
+button { cursor: pointer; font: inherit; color: inherit; background: none; border: none; }
+input { font: inherit; color: inherit; }
+h1,h2,h3,h4 { font-family: var(--font-display); line-height: 1.2; text-wrap: balance; }
+p, li { text-wrap: pretty; }
+::selection { background: var(--color-rose-dim); color: var(--color-text); }
+:focus-visible { outline: 2px solid var(--color-rose); outline-offset: 3px; border-radius: var(--radius-sm); }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+/* Grain */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events: none; z-index: 0; opacity: 0.5;
+}
+
+.container { max-width: var(--content-default); margin-inline: auto; padding-inline: var(--space-6); }
+.container-wide { max-width: var(--content-wide); margin-inline: auto; padding-inline: var(--space-6); }
+
+/* ===== HEADER ===== */
+header {
+  position: sticky; top: 0; z-index: 100;
+  background: color-mix(in oklch, var(--color-bg) 85%, transparent);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--color-divider);
+  padding: var(--space-4) 0;
+}
+.header-inner { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); }
+.logo { display: flex; align-items: center; gap: var(--space-3); text-decoration: none; color: var(--color-text); }
+.logo-mark {
+  width: 36px; height: 36px;
+  background: linear-gradient(135deg, var(--color-rose), var(--color-gold));
+  border-radius: var(--radius-md);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-display); font-size: 13px; font-weight: 700; color: #fff; flex-shrink: 0;
+}
+.logo-text { font-size: var(--text-sm); font-weight: 600; }
+.logo-sub { font-size: var(--text-xs); color: var(--color-text-muted); font-weight: 400; }
+nav { display: flex; align-items: center; gap: var(--space-1); }
+nav a {
+  font-size: var(--text-sm); color: var(--color-text-muted); text-decoration: none;
+  padding: var(--space-2) var(--space-3); border-radius: var(--radius-md);
+  transition: color var(--transition), background var(--transition);
+  white-space: nowrap;
+}
+nav a:hover { color: var(--color-text); background: var(--color-border); }
+.theme-toggle {
+  width: 36px; height: 36px; border-radius: var(--radius-md);
+  border: 1px solid var(--color-border); display: flex; align-items: center; justify-content: center;
+  color: var(--color-text-muted); transition: color var(--transition), border-color var(--transition); flex-shrink: 0;
+}
+.theme-toggle:hover { color: var(--color-text); border-color: var(--color-border-strong); }
+
+/* ===== HERO ===== */
+.hero { position: relative; padding: clamp(var(--space-16), 8vw, var(--space-24)) 0 clamp(var(--space-12), 6vw, var(--space-20)); overflow: hidden; }
+.hero-bg {
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse 70% 60% at 50% -10%, rgba(196,116,138,0.12) 0%, transparent 70%),
+              radial-gradient(ellipse 50% 40% at 80% 100%, rgba(201,169,110,0.08) 0%, transparent 60%);
+  pointer-events: none;
+}
+.hero-badge {
+  display: inline-flex; align-items: center; gap: var(--space-2);
+  background: var(--color-rose-dim); border: 1px solid rgba(196,116,138,0.25);
+  border-radius: var(--radius-full); padding: var(--space-1) var(--space-4);
+  font-size: var(--text-xs); font-weight: 600; color: var(--color-rose);
+  letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: var(--space-6);
+}
+.hero-badge::before { content: '◆'; font-size: 8px; }
+.hero h1 {
+  font-size: var(--text-3xl); font-weight: 700; line-height: 1.1; margin-bottom: var(--space-3);
+  background: linear-gradient(135deg, var(--color-text) 0%, var(--color-rose) 60%, var(--color-gold) 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+}
+.hero-en { font-size: var(--text-lg); font-style: italic; color: var(--color-text-muted); margin-bottom: var(--space-6); font-family: var(--font-display); }
+.hero-desc { font-size: var(--text-base); color: var(--color-text-muted); max-width: 58ch; margin-bottom: var(--space-8); line-height: 1.7; }
+.hero-actions { display: flex; gap: var(--space-4); flex-wrap: wrap; align-items: center; }
+.btn-primary {
+  display: inline-flex; align-items: center; gap: var(--space-2);
+  background: var(--color-rose); color: #fff;
+  padding: var(--space-3) var(--space-6); border-radius: var(--radius-md);
+  font-size: var(--text-sm); font-weight: 600; text-decoration: none;
+  transition: background var(--transition), box-shadow var(--transition), transform var(--transition);
+}
+.btn-primary:hover { background: var(--color-rose-hover); box-shadow: var(--shadow-rose); transform: translateY(-1px); }
+.btn-primary:active { transform: translateY(0); }
+.btn-ghost {
+  display: inline-flex; align-items: center; gap: var(--space-2);
+  color: var(--color-text-muted); padding: var(--space-3) var(--space-5);
+  border-radius: var(--radius-md); border: 1px solid var(--color-border);
+  font-size: var(--text-sm); font-weight: 500; text-decoration: none;
+  transition: color var(--transition), border-color var(--transition), background var(--transition);
+}
+.btn-ghost:hover { color: var(--color-text); border-color: var(--color-border-strong); background: var(--color-border); }
+
+/* 3D Hero card */
+.hero-layout { position: relative; }
+.hero-content { max-width: 560px; }
+.hero-card {
+  background: var(--color-surface); border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-2xl); padding: var(--space-6);
+  box-shadow: var(--shadow-lg), var(--shadow-rose);
+  transform-style: preserve-3d;
+  transition: transform 0.15s ease, box-shadow var(--transition);
+  max-width: 290px; position: absolute; right: 0; top: 50%; transform: translateY(-50%);
+  display: grid; gap: var(--space-3);
+}
+@media (max-width: 860px) { .hero-card { display: none; } }
+.card-stat { text-align: center; }
+.card-stat-value { font-family: var(--font-display); font-size: var(--text-xl); font-weight: 700; }
+.card-stat-label { font-size: var(--text-xs); color: var(--color-text-muted); margin-top: var(--space-1); }
+.card-divider { height: 1px; background: var(--color-divider); }
+
+/* ===== KPI STRIP ===== */
+.kpi-strip { padding: var(--space-8) 0; border-top: 1px solid var(--color-divider); border-bottom: 1px solid var(--color-divider); }
+.kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--space-6); }
+.kpi-item { text-align: center; }
+.kpi-value { font-family: var(--font-display); font-size: var(--text-xl); font-weight: 700; color: var(--color-rose); display: block; margin-bottom: var(--space-1); }
+.kpi-label { font-size: var(--text-xs); color: var(--color-text-muted); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 500; }
+
+/* ===== SECTION COMMONS ===== */
+.section { padding: clamp(var(--space-12), 7vw, var(--space-20)) 0; }
+.section + .section { border-top: 1px solid var(--color-divider); }
+.section-label {
+  font-size: var(--text-xs); font-weight: 600; color: var(--color-rose);
+  text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: var(--space-3);
+  display: flex; align-items: center; gap: var(--space-2);
+}
+.section-label::before { content: ''; display: block; width: 20px; height: 1px; background: var(--color-rose); }
+.section-title { font-size: var(--text-xl); font-weight: 700; margin-bottom: var(--space-4); }
+.section-desc { color: var(--color-text-muted); max-width: 56ch; line-height: 1.7; margin-bottom: var(--space-8); }
+
+/* ===== PAIN CARDS ===== */
+.pain-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--space-4); }
+.pain-card {
+  background: var(--color-surface); border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl); padding: var(--space-6);
+  transition: border-color var(--transition), box-shadow var(--transition), transform var(--transition);
+}
+.pain-card:hover { border-color: var(--color-border-strong); box-shadow: var(--shadow-md); transform: translateY(-2px); }
+.pain-icon { font-size: 1.5rem; margin-bottom: var(--space-3); width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; }
+.pain-card h3 { font-size: var(--text-base); font-weight: 600; margin-bottom: var(--space-2); }
+.pain-card p { font-size: var(--text-sm); color: var(--color-text-muted); line-height: 1.6; }
+
+/* ===== CALCULATOR ===== */
+/* ПРАВКА №1 + №4: явное разделение единовременного и ежегодного эффектов,
+   чёткие подписи и единицы */
+.calc-wrapper {
+  background: var(--color-surface); border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-2xl); overflow: hidden; box-shadow: var(--shadow-lg);
+}
+.calc-header {
+  background: linear-gradient(135deg, var(--color-rose-dim), var(--color-gold-dim));
+  border-bottom: 1px solid var(--color-border); padding: var(--space-6) var(--space-8);
+  display: flex; align-items: center; gap: var(--space-4);
+}
+.calc-header-icon { font-size: 2rem; width: 52px; height: 52px; display: flex; align-items: center; justify-content: center; background: var(--color-surface); border-radius: var(--radius-lg); flex-shrink: 0; }
+.calc-header h2 { font-size: var(--text-lg); font-weight: 700; margin-bottom: var(--space-1); }
+.calc-header p { font-size: var(--text-sm); color: var(--color-text-muted); }
+.calc-body { padding: var(--space-8); }
+.calc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-6); }
+@media (max-width: 680px) { .calc-grid { grid-template-columns: 1fr; } }
+
+.field-group { display: flex; flex-direction: column; gap: var(--space-2); }
+.field-group label { font-size: var(--text-sm); font-weight: 600; color: var(--color-text-muted); display: flex; align-items: center; gap: var(--space-2); }
+.field-hint { font-size: var(--text-xs); color: var(--color-text-faint); font-weight: 400; margin-left: auto; }
+.field-input-wrap { position: relative; }
+.field-input-wrap input[type="number"] {
+  width: 100%; background: var(--color-surface-2);
+  border: 1px solid var(--color-border); border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4); padding-right: var(--space-12);
+  font-size: var(--text-base); font-weight: 500; color: var(--color-text);
+  transition: border-color var(--transition), box-shadow var(--transition);
+  -moz-appearance: textfield;
+}
+.field-input-wrap input[type="number"]::-webkit-outer-spin-button,
+.field-input-wrap input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
+.field-input-wrap input:focus { border-color: var(--color-rose); box-shadow: 0 0 0 3px var(--color-rose-dim); outline: none; }
+.field-unit { position: absolute; right: var(--space-4); top: 50%; transform: translateY(-50%); font-size: var(--text-xs); font-weight: 600; color: var(--color-text-faint); pointer-events: none; }
+
+.slider-wrap { display: flex; flex-direction: column; gap: var(--space-2); }
+.slider-row { display: flex; align-items: center; gap: var(--space-3); }
+.slider-row label { font-size: var(--text-sm); color: var(--color-text-muted); white-space: nowrap; min-width: 100px; }
+.slider-val { font-size: var(--text-sm); font-weight: 700; color: var(--color-rose); min-width: 52px; text-align: right; }
+input[type="range"] {
+  flex: 1; height: 4px; border-radius: var(--radius-full);
+  appearance: none; -webkit-appearance: none;
+  background: linear-gradient(to right, var(--color-rose) 0%, var(--color-rose) var(--pct,50%), var(--color-border) var(--pct,50%), var(--color-border) 100%);
+  cursor: pointer; outline: none;
+}
+input[type="range"]::-webkit-slider-thumb {
+  appearance: none; -webkit-appearance: none;
+  width: 18px; height: 18px; background: var(--color-rose); border-radius: 50%;
+  box-shadow: 0 0 0 3px var(--color-rose-dim); transition: box-shadow var(--transition);
+}
+input[type="range"]::-webkit-slider-thumb:hover { box-shadow: 0 0 0 5px var(--color-rose-glow); }
+
+.calc-divider { border: none; border-top: 1px solid var(--color-divider); margin: var(--space-6) 0; }
+.calc-btn {
+  width: 100%;
+  background: linear-gradient(135deg, var(--color-rose), color-mix(in oklch, var(--color-rose), var(--color-gold) 40%));
+  color: #fff; padding: var(--space-4) var(--space-6); border-radius: var(--radius-md);
+  font-size: var(--text-base); font-weight: 700; letter-spacing: 0.02em;
+  transition: opacity var(--transition), box-shadow var(--transition), transform var(--transition);
+  margin-top: var(--space-6);
+}
+.calc-btn:hover { opacity: 0.92; box-shadow: var(--shadow-rose); transform: translateY(-1px); }
+.calc-btn:active { transform: translateY(0); }
+
+/* RESULTS */
+.results-panel { margin-top: var(--space-6); display: none; }
+.results-panel.visible { display: block; animation: fadeUp 0.4s ease; }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+
+/* ПРАВКА №1: два блока — единовременный эффект и ежегодная экономия */
+.results-section-title {
+  font-size: var(--text-xs); font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.1em; margin-bottom: var(--space-3); padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+}
+.results-section-title.one-time { background: var(--color-rose-dim); color: var(--color-rose); }
+.results-section-title.recurring { background: var(--color-teal-dim); color: var(--color-teal); }
+
+.results-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-4); margin-bottom: var(--space-5); }
+.result-card {
+  background: var(--color-surface-3); border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg); padding: var(--space-5); text-align: center;
+}
+.result-card.rose { border-color: var(--color-rose); background: var(--color-rose-dim); }
+.result-card.teal { border-color: var(--color-teal); background: var(--color-teal-dim); }
+.result-card.gold { border-color: var(--color-gold); background: var(--color-gold-dim); }
+.result-label { font-size: var(--text-xs); color: var(--color-text-muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: var(--space-2); }
+.result-value { font-family: var(--font-display); font-size: var(--text-xl); font-weight: 700; }
+.result-card.rose .result-value { color: var(--color-rose); }
+.result-card.teal .result-value { color: var(--color-teal); }
+.result-card.gold .result-value { color: var(--color-gold); }
+.result-note { font-size: var(--text-xs); color: var(--color-text-faint); margin-top: var(--space-1); }
+
+/* ПРАВКА №4: предупреждение / footnote */
+.result-footnote {
+  background: var(--color-warn-dim); border: 1px solid rgba(187,136,59,0.25);
+  border-radius: var(--radius-md); padding: var(--space-4) var(--space-5);
+  font-size: var(--text-sm); color: var(--color-text-muted);
+  line-height: 1.65; margin-bottom: var(--space-5);
+}
+.result-footnote strong { color: var(--color-warn); }
+
+.formula-box {
+  background: var(--color-surface); border: 1px solid var(--color-border);
+  border-radius: var(--radius-md); padding: var(--space-4) var(--space-5);
+  font-size: var(--text-sm); font-family: 'Courier New', monospace;
+  color: var(--color-text-muted); line-height: 1.8;
+}
+.formula-highlight { color: var(--color-rose); font-weight: 600; }
+.formula-teal { color: var(--color-teal); font-weight: 600; }
+
+/* ===== 5-STEP METHOD ===== */
+/* ПРАВКА №3: в шаге 1 — полная формула DPO с КЗ */
+.steps-timeline { display: flex; flex-direction: column; gap: 0; }
+.step-item { display: grid; grid-template-columns: 60px 1fr; gap: var(--space-6); position: relative; }
+.step-item + .step-item { margin-top: var(--space-2); }
+.step-item::before { content: ''; position: absolute; left: 29px; top: 52px; bottom: -8px; width: 2px; background: var(--color-divider); }
+.step-item:last-child::before { display: none; }
+.step-number {
+  width: 60px; height: 60px; flex-shrink: 0;
+  background: var(--color-surface); border: 2px solid var(--color-border);
+  border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-display); font-size: var(--text-lg); font-weight: 700;
+  color: var(--color-rose); position: relative; z-index: 1;
+  transition: border-color var(--transition), background var(--transition);
+}
+.step-item:hover .step-number { border-color: var(--color-rose); background: var(--color-rose-dim); }
+.step-content { padding-top: var(--space-3); padding-bottom: var(--space-8); }
+.step-content h3 { font-size: var(--text-base); font-weight: 700; margin-bottom: var(--space-2); }
+.step-content p { font-size: var(--text-sm); color: var(--color-text-muted); line-height: 1.7; margin-bottom: var(--space-3); }
+.step-formula {
+  display: inline-block; background: var(--color-surface-3);
+  border: 1px solid var(--color-border); border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-4);
+  font-family: 'Courier New', monospace; font-size: var(--text-sm); color: var(--color-teal);
+}
+.step-formula-note { display: block; font-size: var(--text-xs); color: var(--color-text-faint); margin-top: var(--space-2); font-style: italic; }
+
+/* ===== SEGMENTS ===== */
+.segments-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--space-5); }
+.segment-card { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-xl); overflow: hidden; transition: box-shadow var(--transition), transform var(--transition); }
+.segment-card:hover { box-shadow: var(--shadow-md); transform: translateY(-2px); }
+.segment-header { padding: var(--space-5) var(--space-5) var(--space-4); }
+.segment-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: var(--space-2); }
+.segment-label { font-size: var(--text-xs); font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; }
+.segment-title { font-size: var(--text-base); font-weight: 700; margin-top: var(--space-2); }
+.segment-body { padding: 0 var(--space-5) var(--space-5); }
+.segment-body p { font-size: var(--text-sm); color: var(--color-text-muted); line-height: 1.6; margin-bottom: var(--space-3); }
+.segment-tag {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: var(--text-xs); font-weight: 500;
+  padding: 3px 10px; border-radius: var(--radius-full); border: 1px solid;
+}
+.seg-green { color: #4d8c4a; background: rgba(77,140,74,0.12); border-color: rgba(77,140,74,0.3); }
+.seg-yellow { color: var(--color-gold); background: var(--color-gold-dim); border-color: rgba(201,169,110,0.3); }
+.seg-red { color: var(--color-rose); background: var(--color-rose-dim); border-color: rgba(196,116,138,0.3); }
+
+/* ===== QUARTERS ===== */
+.quarters-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--space-4); }
+.quarter-card { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-xl); padding: var(--space-5); transition: border-color var(--transition); }
+.quarter-card:hover { border-color: var(--color-border-strong); }
+.quarter-label { font-size: var(--text-xs); font-weight: 700; color: var(--color-rose); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: var(--space-3); }
+.quarter-card h3 { font-size: var(--text-sm); font-weight: 700; margin-bottom: var(--space-3); color: var(--color-text); }
+.quarter-tasks { list-style: none; display: flex; flex-direction: column; gap: var(--space-2); }
+.quarter-tasks li { font-size: var(--text-sm); color: var(--color-text-muted); display: flex; gap: var(--space-2); align-items: flex-start; }
+.quarter-tasks li::before { content: '→'; color: var(--color-gold); flex-shrink: 0; margin-top: 1px; }
+
+/* ===== TABS ===== */
+.tabs-nav { display: flex; gap: var(--space-2); flex-wrap: wrap; margin-bottom: var(--space-6); }
+.tab-btn {
+  padding: var(--space-2) var(--space-5); border-radius: var(--radius-full);
+  border: 1px solid var(--color-border);
+  font-size: var(--text-sm); font-weight: 500; color: var(--color-text-muted);
+  transition: all var(--transition);
+}
+.tab-btn:hover { color: var(--color-text); border-color: var(--color-border-strong); }
+.tab-btn.active { background: var(--color-rose); color: #fff; border-color: var(--color-rose); }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; animation: fadeUp 0.3s ease; }
+.content-block { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-xl); padding: var(--space-6); position: relative; }
+.copy-btn {
+  position: absolute; top: var(--space-4); right: var(--space-4);
+  padding: var(--space-1) var(--space-3); border-radius: var(--radius-full);
+  border: 1px solid var(--color-border); font-size: var(--text-xs); font-weight: 500;
+  color: var(--color-text-muted); transition: all var(--transition);
+}
+.copy-btn:hover { color: var(--color-text); border-color: var(--color-border-strong); }
+.copy-btn.copied { color: var(--color-teal); border-color: var(--color-teal); }
+.content-block pre { font-family: var(--font-body); font-size: var(--text-sm); color: var(--color-text); line-height: 1.8; white-space: pre-wrap; word-break: break-word; max-height: 420px; overflow-y: auto; }
+
+/* ===== CALLOUT ===== */
+.callout { background: var(--color-gold-dim); border: 1px solid rgba(201,169,110,0.25); border-radius: var(--radius-xl); padding: var(--space-6) var(--space-8); display: flex; gap: var(--space-5); align-items: flex-start; }
+.callout-icon { font-size: 1.5rem; flex-shrink: 0; }
+.callout-body strong { color: var(--color-gold); display: block; margin-bottom: var(--space-2); font-size: var(--text-base); }
+.callout-body p { font-size: var(--text-sm); color: var(--color-text-muted); line-height: 1.7; }
+.callout-body a { color: var(--color-gold); text-decoration: underline; text-underline-offset: 3px; }
+
+/* ===== FOOTER ===== */
+footer { border-top: 1px solid var(--color-divider); padding: var(--space-8) 0; text-align: center; }
+footer p { font-size: var(--text-sm); color: var(--color-text-faint); }
+footer strong { color: var(--color-rose); }
+
+@media (max-width: 700px) { nav { display: none; } }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="container">
+    <div class="header-inner">
+      <a href="#" class="logo" aria-label="Инструмент 121 — Cash Flow Engineer">
+        <div class="logo-mark">121</div>
+        <div>
+          <div class="logo-text">Cash Flow Engineer</div>
+          <div class="logo-sub">◆ Для собственника</div>
+        </div>
+      </a>
+      <nav aria-label="Навигация по разделам">
+        <a href="#pain">Проблема</a>
+        <a href="#calc">Калькулятор</a>
+        <a href="#method">Метод</a>
+        <a href="#segments">Поставщики</a>
+        <a href="#plan">План</a>
+        <a href="#tools">Материалы</a>
+      </nav>
+      <button class="theme-toggle" data-theme-toggle aria-label="Переключить тему">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main id="main-content">
+
+<!-- HERO -->
+<section class="hero" aria-label="Заголовок инструмента">
+  <div class="hero-bg" aria-hidden="true"></div>
+  <div class="container">
+    <div class="hero-layout">
+      <div class="hero-content">
+        <div class="hero-badge">Инструмент №121 · Антикризисный</div>
+        <h1>Управление денежным потоком через условия оплаты</h1>
+        <p class="hero-en">Cash Flow Engineering via Payment Terms</p>
+        <p class="hero-desc">
+          Системный пересмотр отсрочек платежа поставщикам как инструмент высвобождения оборотного капитала
+          без единого рубля кредита. Расчёт эффекта — за один рабочий день.
+        </p>
+        <div class="hero-actions">
+          <a href="#calc" class="btn-primary">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 10h8M8 14h4"/></svg>
+            Открыть калькулятор
+          </a>
+          <a href="#method" class="btn-ghost">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+            Методология
+          </a>
+        </div>
+      </div>
+      <div class="hero-card" id="hero3d" aria-hidden="true">
+        <div class="card-stat">
+          <div class="card-stat-value" style="color:var(--color-rose)">10–20%</div>
+          <div class="card-stat-label">объёма закупок — потенциал WC</div>
+        </div>
+        <div class="card-divider"></div>
+        <div class="card-stat">
+          <div class="card-stat-value" style="color:var(--color-gold)">0 ₽</div>
+          <div class="card-stat-label">стоимость внутреннего финансирования</div>
+        </div>
+        <div class="card-divider"></div>
+        <div class="card-stat">
+          <div class="card-stat-value" style="color:var(--color-teal)">1 день</div>
+          <div class="card-stat-label">до готового расчёта и плана</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- KPI STRIP -->
+<div class="kpi-strip">
+  <div class="container">
+    <div class="kpi-grid">
+      <div class="kpi-item">
+        <span class="kpi-value">10–20%</span>
+        <span class="kpi-label">Единовременное высвобождение WC — до 10–20% объёма закупок <span style="font-size:0.72em;opacity:0.55;display:block;margin-top:2px">(McKinsey; при полном пересмотре DPO по портфелю)</span></span>
+      </div>
+      <div class="kpi-item">
+        <span class="kpi-value">0 ₽</span>
+        <span class="kpi-label">Стоимость внутреннего финансирования</span>
+      </div>
+      <div class="kpi-item">
+        <span class="kpi-value">+15–30 дн.</span>
+        <span class="kpi-label">Целевой сдвиг DPO (Days Payable Outstanding)</span>
+      </div>
+      <div class="kpi-item">
+        <span class="kpi-value">1 день</span>
+        <span class="kpi-label">До готового расчёта и плана действий</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PAIN -->
+<section class="section" id="pain" aria-labelledby="pain-title">
+  <div class="container">
+    <p class="section-label">Боль, которую снимает инструмент</p>
+    <h2 class="section-title" id="pain-title">Когда первая мысль — банк, а деньги уже в договорах</h2>
+    <p class="section-desc">
+      Кассовый разрыв в конце месяца. Финансист идёт за овердрафтом под 20% годовых.
+      А в соседнем кабинете закупки платят поставщикам на 15 дней раньше рынка — просто по инерции.
+    </p>
+    <div class="pain-grid">
+      <div class="pain-card">
+        <div class="pain-icon">💸</div>
+        <h3>Кассовый разрыв в конце месяца</h3>
+        <p>Ликвидность на нуле, а следующий платёж поставщику завтра. Директор требует решения за один день.</p>
+      </div>
+      <div class="pain-card">
+        <div class="pain-icon">🏦</div>
+        <h3>Рефлекс — идти в банк</h3>
+        <p>Кредитная линия под 18–22% годовых как первый ответ на нехватку оборотных средств. Банк зарабатывает на вашей инерции.</p>
+      </div>
+      <div class="pain-card">
+        <div class="pain-icon">📋</div>
+        <h3>Условия оплаты — по инерции</h3>
+        <p>Закупки платят поставщикам раньше рынка просто потому, что «так всегда делали». Никто не пересматривал контракты 3 года.</p>
+      </div>
+      <div class="pain-card">
+        <div class="pain-icon">📊</div>
+        <h3>Нет цифр для собственника</h3>
+        <p>Директор по закупкам знает, что можно высвободить деньги — но никто не перевёл это в рубли для CFO.</p>
+      </div>
+      <div class="pain-card">
+        <div class="pain-icon">📦</div>
+        <h3>Сезонный пик — деньги в товаре</h3>
+        <p>Оборотный капитал заморожен в запасах перед сезоном. Банковский кредит под залог тех же товаров — абсурд.</p>
+      </div>
+      <div class="pain-card">
+        <div class="pain-icon">⚖️</div>
+        <h3>Перед переговорами с банком</h3>
+        <p>Готовый расчёт «внутреннего ресурса» — сильная позиция. Банк не единственный вариант: важно показать это совету директоров.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CALCULATOR -->
+<section class="section" id="calc" aria-labelledby="calc-title">
+  <div class="container">
+    <p class="section-label">Живой калькулятор DPO</p>
+    <h2 class="section-title" id="calc-title">Считаем высвобождение за 60 секунд</h2>
+    <p class="section-desc">
+      Введите параметры вашей компании. Калькулятор покажет два эффекта раздельно:
+      единовременное высвобождение оборотного капитала (WC) и ежегодную экономию на процентах.
+    </p>
+    <div class="calc-wrapper">
+      <div class="calc-header">
+        <div class="calc-header-icon" aria-hidden="true">⚙️</div>
+        <div>
+          <h2>DPO-калькулятор</h2>
+          <p>Days Payable Outstanding — модель высвобождения оборотного капитала</p>
+        </div>
+      </div>
+      <div class="calc-body">
+        <div class="calc-grid">
+          <div style="display:flex;flex-direction:column;gap:var(--space-5);">
+            <div class="field-group">
+              <label for="purchases">
+                Годовой объём закупок
+                <span class="field-hint">млн ₽</span>
+              </label>
+              <div class="field-input-wrap">
+                <input type="number" id="purchases" value="1000" min="1" max="100000" step="10" aria-label="Годовой объём закупок в млн рублей">
+                <span class="field-unit">млн ₽</span>
+              </div>
+            </div>
+            <div class="field-group">
+              <label for="current-dpo">
+                Текущий средневзвешенный DPO
+                <span class="field-hint">дней</span>
+              </label>
+              <div class="field-input-wrap">
+                <input type="number" id="current-dpo" value="30" min="1" max="180" step="1" aria-label="Текущий средний срок оплаты поставщикам в днях">
+                <span class="field-unit">дн.</span>
+              </div>
+            </div>
+            <div class="field-group">
+              <label for="overdraft-rate">
+                Ставка банковского овердрафта / КЛ
+                <span class="field-hint">% год.</span>
+              </label>
+              <div class="field-input-wrap">
+                <input type="number" id="overdraft-rate" value="20" min="1" max="50" step="0.5" aria-label="Ставка банковского овердрафта в процентах годовых">
+                <span class="field-unit">%/год</span>
+              </div>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:var(--space-5);">
+            <fieldset style="border:none;padding:0;">
+              <legend style="font-size:var(--text-sm);font-weight:600;color:var(--color-text-muted);margin-bottom:var(--space-4);">Сценарии сдвига DPO</legend>
+              <div class="slider-wrap">
+                <div class="slider-row">
+                  <label for="shift1">Сценарий А</label>
+                  <input type="range" id="shift1" min="5" max="60" value="15" step="5" aria-label="Сдвиг DPO сценарий А в днях">
+                  <span class="slider-val" id="shift1-val">+15 дн.</span>
+                </div>
+                <div class="slider-row">
+                  <label for="shift2">Сценарий Б</label>
+                  <input type="range" id="shift2" min="5" max="90" value="30" step="5" aria-label="Сдвиг DPO сценарий Б в днях">
+                  <span class="slider-val" id="shift2-val">+30 дн.</span>
+                </div>
+              </div>
+            </fieldset>
+            <div class="field-group" style="margin-top:auto;">
+              <label for="share-eligible">
+                Доля поставщиков для пересмотра условий
+                <span class="field-hint">%</span>
+              </label>
+              <div class="field-input-wrap">
+                <input type="number" id="share-eligible" value="60" min="10" max="100" step="5" aria-label="Процент суммы закупок у поставщиков для пересмотра">
+                <span class="field-unit">%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <hr class="calc-divider">
+        <button class="calc-btn" onclick="calculate()">
+          Рассчитать высвобождение оборотного капитала →
+        </button>
+
+        <!-- RESULTS — ПРАВКИ №1, №3, №4 -->
+        <div class="results-panel" id="results" role="region" aria-live="polite" aria-label="Результаты расчёта">
+
+          <!-- Блок 1: единовременный эффект -->
+          <div class="results-section-title one-time">
+            📌 Единовременный эффект — высвобождение оборотного капитала (WC)
+          </div>
+          <p style="font-size:var(--text-xs);color:var(--color-text-muted);margin-bottom:var(--space-4);line-height:1.6;">
+            Деньги, которые <strong>однократно</strong> переходят из кредиторской задолженности в свободный оборот при сдвиге DPO.
+            Возникает в момент перехода на новые условия — не повторяется ежегодно.
+          </p>
+          <div class="results-grid" id="results-wc"></div>
+
+          <!-- Блок 2: ежегодная экономия -->
+          <div class="results-section-title recurring" style="margin-top:var(--space-5);">
+            🔄 Ежегодный эффект — экономия на банковском финансировании (% в год)
+          </div>
+          <p style="font-size:var(--text-xs);color:var(--color-text-muted);margin-bottom:var(--space-4);line-height:1.6;">
+            Сумма процентов, которую компания <strong>не платит банку ежегодно</strong>, используя высвобождённый WC
+            вместо кредитной линии / овердрафта по указанной ставке.
+          </p>
+          <div class="results-grid" id="results-saving"></div>
+
+          <!-- Footnote — ПРАВКА №4 -->
+          <div class="result-footnote">
+            <strong>⚠ Важно для CFO-презентации:</strong>
+            ΔWC — единовременное высвобождение, не ежегодный доход. Экономия на % — ежегодный повторяющийся эффект.
+            Расчёт предполагает стабильный годовой объём закупок. При сезонных колебаниях используйте средневзвешенный объём.
+            Доля поставщиков ({{ share }}%) применяется к объёму закупок, не к количеству контрагентов.
+          </div>
+
+          <!-- Formula box — ПРАВКА №3: полная формула с КЗ и DPO -->
+          <div class="formula-box" id="formula-box"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5-STEP METHOD -->
+<section class="section" id="method" aria-labelledby="method-title">
+  <div class="container">
+    <p class="section-label">5-шаговая методология</p>
+    <h2 class="section-title" id="method-title">Как построить план за один рабочий день</h2>
+    <p class="section-desc">
+      Адаптация методологии McKinsey «Working Capital — The Last Free Lunch» для производственных предприятий без консультантов и бюджета.
+    </p>
+    <div class="steps-timeline" role="list">
+
+      <div class="step-item" role="listitem">
+        <div class="step-number" aria-label="Шаг 1">1</div>
+        <div class="step-content">
+          <!-- ПРАВКА №3: правильная формула DPO с объяснением КЗ -->
+          <h3>Рассчитать текущий средневзвешенный DPO</h3>
+          <p>Выгрузить из 1С все платежи поставщикам за последние 12 месяцев. Рассчитать DPO по категориям закупок и взвешенное среднее по портфелю. DPO считается через среднее сальдо КЗ, а не через объём платежей напрямую.</p>
+          <span class="step-formula">DPO = (Среднее КЗ ÷ Себестоимость закупок) × 365</span>
+          <span class="step-formula-note">КЗ — среднее сальдо кредиторской задолженности перед поставщиками за период. При отсутствии данных КЗ используется приближение: DPO ≈ Средний фактический срок оплаты в днях (из реестра платежей).</span>
+        </div>
+      </div>
+
+      <div class="step-item" role="listitem">
+        <div class="step-number" aria-label="Шаг 2">2</div>
+        <div class="step-content">
+          <h3>Смоделировать единовременное высвобождение WC и ежегодную экономию</h3>
+          <p>Для каждого сценария рассчитать: (а) единовременный прирост WC при переходе на новые условия; (б) ежегодную экономию на процентах как альтернативу банковскому финансированию. Оба показателя — разные и важны для CFO.</p>
+          <span class="step-formula">ΔWC (единовр.) = ΔDPO × (Закупки × доля ÷ 365)</span>
+          <span class="step-formula-note">Экономия (ежегодно) = ΔWC × Ставка банка ÷ 100</span>
+        </div>
+      </div>
+
+      <div class="step-item" role="listitem">
+        <div class="step-number" aria-label="Шаг 3">3</div>
+        <div class="step-content">
+          <h3>Сравнить со стоимостью банковского финансирования</h3>
+          <p>Стоимость «внутреннего ресурса» — нулевая. Сравниваем ежегодную экономию с реальной ставкой овердрафта. Для CFO-презентации: показываем не «сколько высвободим», а «сколько не заплатим банку ежегодно».</p>
+          <span class="step-formula">Экономия = ΔWC × (Ставка КЛ ÷ 100)</span>
+        </div>
+      </div>
+
+      <div class="step-item" role="listitem">
+        <div class="step-number" aria-label="Шаг 4">4</div>
+        <div class="step-content">
+          <h3>Сегментировать поставщиков: А / Б / В</h3>
+          <p>Разделить контрагентов: где сдвиг возможен без компенсации, где нужна компенсация объёмом или ценой, и где сдвиг рискован. Конкретные категории и имена — с суммами закупок по каждой группе.</p>
+          <span class="step-formula">А (зелёные) · Б (жёлтые) · В (красные)</span>
+        </div>
+      </div>
+
+      <div class="step-item" role="listitem">
+        <div class="step-number" aria-label="Шаг 5">5</div>
+        <div class="step-content">
+          <h3>Составить план внедрения Q1–Q4 с ответственными</h3>
+          <p>Разбить на кварталы: с кем начать переговоры первыми, какие условия предложить, кто ответственный, KPI по каждому кварталу. Целевой DPO — ориентир для мониторинга.</p>
+          <span class="step-formula">Q1 → Q2 → Q3 → Q4 + Владелец + KPI</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- SEGMENTS -->
+<section class="section" id="segments" aria-labelledby="seg-title">
+  <div class="container">
+    <p class="section-label">Сегментация поставщиков</p>
+    <h2 class="section-title" id="seg-title">Три группы — три стратегии переговоров</h2>
+    <p class="section-desc">Не все поставщики одинаковы. Правильная сегментация — половина успеха переговоров.</p>
+    <div class="segments-grid">
+      <div class="segment-card">
+        <div class="segment-header">
+          <div><span class="segment-dot" style="background:#4d8c4a;"></span><span class="segment-label" style="color:#4d8c4a;">Группа А — Зелёная зона</span></div>
+          <h3 class="segment-title">Сдвиг без компенсации</h3>
+        </div>
+        <div class="segment-body">
+          <p>Крупные, лояльные поставщики с долгосрочными отношениями. Платите им раньше рынка по инерции. Переговоры — стандартизация условий, не давление.</p>
+          <p><strong>Примеры:</strong> стратегические поставщики сырья, работающие 5+ лет, заинтересованные в стабильном объёме.</p>
+          <span class="segment-tag seg-green">→ Начинать здесь</span>
+        </div>
+      </div>
+      <div class="segment-card">
+        <div class="segment-header">
+          <div><span class="segment-dot" style="background:var(--color-gold);"></span><span class="segment-label" style="color:var(--color-gold);">Группа Б — Жёлтая зона</span></div>
+          <h3 class="segment-title">Сдвиг с компенсацией</h3>
+        </div>
+        <div class="segment-body">
+          <p>Поставщики, которым важна скорость оплаты — часто из-за собственного кассового разрыва. Предложить компенсацию: объём, гарантированные заказы, ценовую лояльность.</p>
+          <p><strong>Примеры:</strong> МСП-поставщики с оборотом до 500 млн ₽, без банковских кредитных линий.</p>
+          <span class="segment-tag seg-yellow">→ Переговоры с компенсацией</span>
+        </div>
+      </div>
+      <div class="segment-card">
+        <div class="segment-header">
+          <div><span class="segment-dot" style="background:var(--color-rose);"></span><span class="segment-label" style="color:var(--color-rose);">Группа В — Красная зона</span></div>
+          <h3 class="segment-title">Не трогать без стратегии</h3>
+        </div>
+        <div class="segment-body">
+          <p>Критически важные поставщики или монополисты. Риск потери поставки перевешивает выгоду. Работать только после укрепления отношений и поиска альтернатив.</p>
+          <p><strong>Примеры:</strong> единственный поставщик ключевого компонента, высокий спрос на рынке.</p>
+          <span class="segment-tag seg-red">→ Стратегия на 2026–2027</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- QUARTERLY PLAN -->
+<section class="section" id="plan" aria-labelledby="plan-title">
+  <div class="container">
+    <p class="section-label">Квартальный план</p>
+    <h2 class="section-title" id="plan-title">Дорожная карта внедрения Q1–Q4</h2>
+    <p class="section-desc">Конкретные задачи с ответственными. Не методология — план действий.</p>
+    <div class="quarters-grid">
+      <div class="quarter-card">
+        <div class="quarter-label">Q1 — Диагностика</div>
+        <h3>Считаем и сегментируем</h3>
+        <ul class="quarter-tasks">
+          <li>Выгрузка платежей поставщикам за 12 мес.</li>
+          <li>Расчёт DPO и среднего КЗ по категориям</li>
+          <li>Сегментация поставщиков А/Б/В с суммами</li>
+          <li>Согласование целевых DPO с CFO</li>
+        </ul>
+      </div>
+      <div class="quarter-card">
+        <div class="quarter-label">Q2 — Переговоры А</div>
+        <h3>Лояльные поставщики</h3>
+        <ul class="quarter-tasks">
+          <li>Переговоры с группой А (без компенсации)</li>
+          <li>Изменение условий оплаты в договорах</li>
+          <li>Замер первого эффекта: фактический DPO</li>
+          <li>Отчёт CFO: ΔWC и экономия на %</li>
+        </ul>
+      </div>
+      <div class="quarter-card">
+        <div class="quarter-label">Q3 — Переговоры Б</div>
+        <h3>С компенсацией</h3>
+        <ul class="quarter-tasks">
+          <li>Пакетные предложения группе Б</li>
+          <li>Переговоры: объём + срок + цена</li>
+          <li>Внедрение динамического дисконтирования</li>
+          <li>Замер суммарного DPO: цель +15 дн. к базе</li>
+        </ul>
+      </div>
+      <div class="quarter-card">
+        <div class="quarter-label">Q4 — Стратегия В</div>
+        <h3>Критические поставщики</h3>
+        <ul class="quarter-tasks">
+          <li>Поиск альтернатив для группы В</li>
+          <li>Укрепление отношений перед переговорами</li>
+          <li>Годовой отчёт: DPO, ΔWC, экономия vs. банк</li>
+          <li>Цель: DPO +20–30 дн. к базе Q1</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CONTENT TABS -->
+<section class="section" id="tools" aria-labelledby="tools-title">
+  <div class="container">
+    <p class="section-label">Готовые материалы</p>
+    <h2 class="section-title" id="tools-title">Лайфхак и вау-эффект</h2>
+    <p class="section-desc">Скопируйте в один клик — материалы готовы к использованию.</p>
+    <div class="tabs-nav" role="tablist" aria-label="Типы материалов">
+      <button class="tab-btn active" role="tab" aria-selected="true" aria-controls="tab-lifehack" onclick="switchTab('lifehack',this)">Лайфхак</button>
+      <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-wow" onclick="switchTab('wow',this)">Вау-эффект</button>
+
+    <div id="tab-lifehack" class="tab-panel active" role="tabpanel">
+      <div class="content-block">
+        <button class="copy-btn" onclick="copyContent('lifehack-content',this)">Скопировать</button>
+        <pre id="lifehack-content">🔑 ЛАЙФХАК: Начинайте с крупных и лояльных поставщиков.
+
+С ними пересмотр условий — это переговоры, а не риск потери поставки.
+
+Уральский принцип: давишь только там, где другого выхода нет — и то с улыбкой.
+
+Конкретно:
+→ Топ-20 поставщиков по объёму = 80% эффекта
+→ Срок переговоров с ними: 1–2 встречи
+→ Аргумент: «Мы хотим выстроить долгосрочные отношения — а значит, работать на рыночных условиях»
+→ Никакого давления — только цифры и взаимная выгода
+
+Для CFO: показывайте оба показателя раздельно — единовременный WC и ежегодную экономию на %.
+Это разные вещи, и совет директоров должен понимать разницу.
+
+Результат: первые деньги в обороте уже через 30–45 дней после старта.</pre>
+      </div>
+    </div>
+
+    <div id="tab-wow" class="tab-panel" role="tabpanel">
+      <div class="content-block">
+        <button class="copy-btn" onclick="copyContent('wow-content',this)">Скопировать</button>
+        <pre id="wow-content">🤯 ВАУ-ЭФФЕКТ: Среднестатистическая компания упускает 10–20% годового объёма закупок в виде бесплатного оборотного капитала — просто не пересматривая условия оплаты.
+
+Источник: McKinsey & Company «Working Capital Management: The Last Free Lunch», 2021.
+
+При объёме закупок 1 млрд ₽:
+→ Высвобождение WC (единовременно): 41–82 млн ₽ при сдвиге DPO +15/+30 дн.
+→ Ежегодная экономия на % (вместо овердрафта 20%): 8–16 млн ₽/год
+
+При объёме 5 млрд ₽:
+→ Высвобождение WC: 205–411 млн ₽
+→ Экономия на %: 41–82 млн ₽/год
+
+Это не теория. Это деньги, которые прямо сейчас лежат в ваших договорах закупок.
+
+Просто туда никто не заглядывал.</pre>
+      </div>
+    </div>
+  </div>
+
+</section>
+
+<!-- MCKINSEY CALLOUT -->
+<section class="section" style="padding-top:0;" aria-label="Источник методологии">
+  <div class="container">
+    <div class="callout">
+      <div class="callout-icon" aria-hidden="true">📚</div>
+      <div class="callout-body">
+        <strong>Источник методологии</strong>
+        <p>
+          McKinsey &amp; Company, 2021 — «Working capital management: The last free lunch».
+          Исследование охватывает 1 600+ компаний глобально. Вывод: оптимизация условий оплаты поставщикам
+          — самый недооценённый источник оборотного капитала в цепочке поставок.
+          <a href="https://www.mckinsey.com/capabilities/strategy-and-corporate-finance/our-insights/working-capital-management" target="_blank" rel="noopener noreferrer">Читать оригинал →</a>
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="container">
+    <p>Инструмент №121 · <strong>Cash Flow Engineering via Payment Terms</strong> · ◆ Для собственника · Серия «Антикризисный закупщик» · Урал · 2026</p>
+  </div>
+</footer>
+
+<script>
+// ===== Theme toggle =====
+(function(){
+  const toggle = document.querySelector('[data-theme-toggle]');
+  const root = document.documentElement;
+  let theme = 'dark';
+  root.setAttribute('data-theme', theme);
+  const sun = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>';
+  const moon = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+  if (toggle) {
+    toggle.innerHTML = moon;
+    toggle.addEventListener('click', () => {
+      theme = theme === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', theme);
+      toggle.innerHTML = theme === 'dark' ? moon : sun;
+      toggle.setAttribute('aria-label', theme === 'dark' ? 'Светлая тема' : 'Тёмная тема');
+    });
+  }
+})();
+
+// ===== Sliders =====
+function updateSlider(id, valId) {
+  const el = document.getElementById(id);
+  const valEl = document.getElementById(valId);
+  if (!el || !valEl) return;
+  function upd() {
+    const pct = ((+el.value - +el.min) / (+el.max - +el.min)) * 100;
+    el.style.setProperty('--pct', pct + '%');
+    valEl.textContent = '+' + el.value + ' дн.';
+  }
+  el.addEventListener('input', upd); upd();
+}
+updateSlider('shift1','shift1-val');
+updateSlider('shift2','shift2-val');
+
+// ===== 3D tilt =====
+const card = document.getElementById('hero3d');
+if (card) {
+  document.addEventListener('mousemove', (e) => {
+    const r = card.getBoundingClientRect();
+    const dx = (e.clientX - (r.left + r.width/2)) / window.innerWidth;
+    const dy = (e.clientY - (r.top + r.height/2)) / window.innerHeight;
+    card.style.transform = `translateY(-50%) rotateY(${dx*18}deg) rotateX(${-dy*12}deg)`;
+  });
+  document.addEventListener('mouseleave', () => { card.style.transform = 'translateY(-50%)'; });
+}
+
+// ===== Format helpers =====
+function fmtMln(n) {
+  if (Math.abs(n) >= 1000) return (n/1000).toFixed(1) + ' млрд ₽';
+  if (Math.abs(n) >= 1)    return n.toFixed(1) + ' млн ₽';
+  return (n * 1000).toFixed(0) + ' тыс. ₽';
+}
+
+// ===== Calculator — ПРАВКИ №1, №3, №4 =====
+function calculate() {
+  const purchases   = parseFloat(document.getElementById('purchases').value)    || 0;
+  const currentDPO  = parseFloat(document.getElementById('current-dpo').value)  || 0;
+  const rate        = parseFloat(document.getElementById('overdraft-rate').value)|| 0;
+  const shift1      = parseFloat(document.getElementById('shift1').value)        || 0;
+  const shift2      = parseFloat(document.getElementById('shift2').value)        || 0;
+  const sharePct    = parseFloat(document.getElementById('share-eligible').value)|| 100;
+
+  if (purchases <= 0 || currentDPO <= 0) {
+    alert('Введите корректные значения объёма закупок и текущего DPO.');
+    return;
+  }
+
+  const share = sharePct / 100;
+  const base  = purchases * share;           // доступная база закупок, млн ₽
+  const daily = base / 365;                   // дневной объём закупок, млн ₽
+
+  // ПРАВКА №1: разделяем единовременный и ежегодный эффекты
+  const wc1   = shift1 * daily;              // единовременное ΔWC сц.А
+  const wc2   = shift2 * daily;              // единовременное ΔWC сц.Б
+  const sav1  = wc1 * (rate / 100);          // ежегодная экономия сц.А
+  const sav2  = wc2 * (rate / 100);          // ежегодная экономия сц.Б
+
+  // WC block
+  document.getElementById('results-wc').innerHTML = `
+    <div class="result-card rose">
+      <div class="result-label">Сценарий А: DPO ${currentDPO}→${currentDPO+shift1} дн.</div>
+      <div class="result-value">${fmtMln(wc1)}</div>
+      <div class="result-note">Единовременное высвобождение WC</div>
+    </div>
+    <div class="result-card gold">
+      <div class="result-label">Сценарий Б: DPO ${currentDPO}→${currentDPO+shift2} дн.</div>
+      <div class="result-value">${fmtMln(wc2)}</div>
+      <div class="result-note">Единовременное высвобождение WC</div>
+    </div>
+    <div class="result-card">
+      <div class="result-label">База закупок для пересмотра</div>
+      <div class="result-value" style="color:var(--color-text-muted)">${fmtMln(base)}</div>
+      <div class="result-note">${sharePct}% от ${fmtMln(purchases)}</div>
+    </div>
+  `;
+
+  // Saving block
+  document.getElementById('results-saving').innerHTML = `
+    <div class="result-card teal">
+      <div class="result-label">Экономия на % — Сценарий А</div>
+      <div class="result-value">${fmtMln(sav1)}/год</div>
+      <div class="result-note">При ставке ${rate}% × ${fmtMln(wc1)}</div>
+    </div>
+    <div class="result-card teal">
+      <div class="result-label">Экономия на % — Сценарий Б</div>
+      <div class="result-value">${fmtMln(sav2)}/год</div>
+      <div class="result-note">При ставке ${rate}% × ${fmtMln(wc2)}</div>
+    </div>
+    <div class="result-card">
+      <div class="result-label">Дневной объём закупок (база)</div>
+      <div class="result-value" style="color:var(--color-text-muted)">${fmtMln(daily)}/дн.</div>
+      <div class="result-note">${fmtMln(base)} ÷ 365</div>
+    </div>
+  `;
+
+  // ПРАВКА №4: footnote с подстановкой доли
+  document.querySelectorAll('.result-footnote').forEach(el => {
+    el.innerHTML = el.innerHTML.replace(/\{\{ share \}\}/g, sharePct);
+  });
+
+  // ПРАВКА №3: полная формула DPO в formula-box
+  document.getElementById('formula-box').innerHTML =
+    `<span class="formula-highlight">DPO (правильная формула):</span> DPO = (Среднее КЗ ÷ Закупки) × 365<br>` +
+    `<br>` +
+    `<span class="formula-highlight">Единовременное ΔWC:</span> ΔDPO × (Закупки × доля ÷ 365)<br>` +
+    `Сц.А: ${shift1} × (${fmtMln(base)} ÷ 365) = <span class="formula-highlight">${fmtMln(wc1)}</span><br>` +
+    `Сц.Б: ${shift2} × (${fmtMln(base)} ÷ 365) = <span class="formula-highlight">${fmtMln(wc2)}</span><br>` +
+    `<br>` +
+    `<span class="formula-teal">Ежегодная экономия на %:</span> ΔWC × Ставка ÷ 100<br>` +
+    `Сц.А: ${fmtMln(wc1)} × ${rate}% = <span class="formula-teal">${fmtMln(sav1)}/год</span><br>` +
+    `Сц.Б: ${fmtMln(wc2)} × ${rate}% = <span class="formula-teal">${fmtMln(sav2)}/год</span>`;
+
+  const panel = document.getElementById('results');
+  panel.classList.add('visible');
+  setTimeout(() => panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50);
+}
+
+// ===== Tabs =====
+function switchTab(id, btn) {
+  document.querySelectorAll('.tab-panel').forEach(p => { p.classList.remove('active'); });
+  document.querySelectorAll('.tab-btn').forEach(b => { b.classList.remove('active'); b.setAttribute('aria-selected','false'); });
+  const panel = document.getElementById('tab-' + id);
+  if (panel) panel.classList.add('active');
+  if (btn)   { btn.classList.add('active'); btn.setAttribute('aria-selected','true'); }
+}
+
+// ===== Copy =====
+function copyContent(id, btn) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const text = el.textContent.trim();
+  const done = () => {
+    btn.textContent = '✓ Скопировано'; btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'Скопировать'; btn.classList.remove('copied'); }, 2000);
+  };
+  if (navigator.clipboard) navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+  else fallbackCopy(text, done);
+}
+function fallbackCopy(text, cb) {
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select(); document.execCommand('copy');
+  document.body.removeChild(ta); cb();
+}
+
+// ===== Scroll reveal =====
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      e.target.style.opacity = '1'; e.target.style.transform = 'translateY(0)'; observer.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.08 });
+document.querySelectorAll('.pain-card,.step-item,.segment-card,.quarter-card,.kpi-item').forEach(el => {
+  el.style.opacity = '0'; el.style.transform = 'translateY(20px)';
+  el.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+  observer.observe(el);
+});
+</script>
+</body>
+</html>
